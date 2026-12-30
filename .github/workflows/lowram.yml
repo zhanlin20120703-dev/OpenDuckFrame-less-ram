@@ -1,0 +1,26 @@
+name: Low RAM build
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lower memory limits
+        run: |
+          H=Modules/MediaCore/Bridge/SPVideoFrameQueueSizing.hpp
+          C=Modules/MediaCore/Bridge/SPPlayerCore.mm
+          W=Apps/Mac/Capture/WindowCapture.swift
+          sed -i '' 's/75u \* 1024/50u * 1024/; s/150u \* 1024/100u * 1024/' $H
+          sed -i '' 's/WallBytes = 384ll/WallBytes = 192ll/' $C
+          sed -i '' 's/budgetBytes: Int = 96 /budgetBytes: Int = 64 /' $W
+          grep -q '50u \* 1024' $H
+          grep -q '100u \* 1024' $H
+          grep -q 'WallBytes = 192ll' $C
+          grep -q 'Int = 64 ' $W
+      - run: brew install xcodegen meson ninja cmake pkg-config
+      - run: ./Apps/Mac/Scripts/build.sh Release
+      - run: ditto -c -k --keepParent OpenDuckFrame.app OpenDuckFrame-lowram.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenDuckFrame-lowram
+          path: OpenDuckFrame-lowram.zip
