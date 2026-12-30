@@ -17,6 +17,11 @@ jobs:
           grep -q '100u \* 1024' $H
           grep -q 'WallBytes = 192ll' $C
           grep -q 'Int = 64 ' $W
+      - name: Fix compile error
+        run: |
+          F=Apps/Mac/Capture/SPAppleLowLatencySR.mm
+          perl -0pi -e 's/if \(\@available\(macOS 27\.0, \*\)\) \{\s*NSInteger maxDim.*?return NO;\s*\}\s*\}//sg' $F
+          ! grep -q 'VTLowLatencySuperResolutionScalerConfiguration maximum' $F
       - run: brew install xcodegen meson ninja cmake pkg-config
       - run: ./Apps/Mac/Scripts/build.sh Release
       - run: ditto -c -k --keepParent OpenDuckFrame.app OpenDuckFrame-lowram.zip
